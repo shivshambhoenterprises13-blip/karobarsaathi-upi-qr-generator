@@ -41,6 +41,8 @@ footer a{color:#7c3aed}
 <p>For more useful tools like this, visit our website.</p>
 <p><strong>KarobarSaathi</strong> — <a href="https://karobarsaathi.co.in">karobarsaathi.co.in</a></p>
 </footer>
+<style>#ks-hist{margin-top:1rem}#ks-hist .hitem{background:#fff;border:1px solid #e5e5e5;border-radius:8px;padding:.6rem .8rem;margin-top:.4rem;font-size:.85rem;display:flex;justify-content:space-between;gap:1rem}#ks-hist button{background:none;border:0;color:#7c3aed;cursor:pointer;font-size:.8rem}</style>
+<div id="ks-premium" style="margin-top:1.5rem"></div><div id="ks-prof" style="display:none"></div>
 <script>
 var UPI_RE=/^[\w.\-]{2,}@[a-zA-Z]{2,}$/;
 function upiValid(){return UPI_RE.test(document.getElementById('upi').value.trim())}
@@ -72,6 +74,20 @@ function gen(){
 }
 ['upi','name','amt'].forEach(function(id){document.getElementById(id).addEventListener('input',refresh)});
 refresh();
+</script>
+<script src="ks-premium.js"></script>
+<script>
+
+KSPremium.mount('upi-qr-generator','ks-premium',{features:['Multiple saved payee profiles','Printable poster'],onChange:function(s){document.getElementById('ks-prof').style.display=s==='premium'?'block':'none';if(s==='premium')renderProf()}});
+function profiles(){try{return JSON.parse(localStorage.getItem('ks_profiles')||'[]')}catch(e){return[]}}
+function renderProf(){var el=document.getElementById('ks-prof');var ps=profiles();
+ el.innerHTML='<div style="border:1px solid #ddd;border-radius:12px;padding:1rem;background:#fff;margin-top:1rem"><h3 style="margin:0 0 .5rem;font-size:1rem">Saved profiles</h3>'+
+ '<div style="display:flex;gap:.5rem;flex-wrap:wrap">'+ps.map(function(p,i){return '<button onclick="ksLoadProfile('+i+')" style="padding:.4rem .8rem;border:1px solid #ccc;background:#fff;border-radius:8px;cursor:pointer;font-size:.85rem">'+p.name+'</button>'}).join('')+'</div>'+
+ '<button onclick="ksSaveProfile()" style="margin-top:.6rem;padding:.5rem 1rem;background:#7c3aed;color:#fff;border:0;border-radius:8px;cursor:pointer;font-size:.85rem">Save current as profile</button>'+
+ '<button onclick="window.print()" style="margin-top:.6rem;margin-left:.5rem;padding:.5rem 1rem;border:1px solid #ccc;background:#fff;border-radius:8px;cursor:pointer;font-size:.85rem">Print poster</button></div>';}
+window.ksSaveProfile=function(){var u=document.getElementById('upi').value.trim(),n=document.getElementById('name').value.trim();if(!u||!n){alert('Fill UPI ID and name first');return}var ps=profiles();ps.push({upi:u,name:n});localStorage.setItem('ks_profiles',JSON.stringify(ps.slice(0,10)));renderProf()};
+window.ksLoadProfile=function(i){var p=profiles()[i];if(!p)return;document.getElementById('upi').value=p.upi;document.getElementById('name').value=p.name;refresh()};
+
 </script>
 </body>
 </html>
