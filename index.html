@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UPI QR Generator — KarobarSaathi</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<style>
+body{font-family:system-ui,-apple-system,sans-serif;max-width:560px;margin:2rem auto;padding:0 1rem;color:#111;background:#fafafa}
+h1{font-size:1.8rem}p.sub{color:#555}
+label{display:block;margin-top:1rem;font-weight:600;font-size:.9rem}
+input{width:100%;padding:.7rem;border:1px solid #ccc;border-radius:8px;font-size:1rem;margin-top:.3rem;box-sizing:border-box}
+button{width:100%;margin-top:1rem;padding:.8rem;background:#7c3aed;color:#fff;border:0;border-radius:8px;font-size:1rem;font-weight:600;cursor:pointer}
+button:hover{background:#6d28d9}
+button:disabled{opacity:.5;cursor:not-allowed}
+#qrbox{margin-top:1rem;text-align:center;display:none}
+#qrbox img{border:1px solid #ddd;border-radius:12px}
+a.dl{display:inline-block;margin-top:.8rem;color:#7c3aed}
+footer{margin-top:2rem;padding-top:1rem;border-top:1px solid #ddd;font-size:.85rem;color:#555}
+footer a{color:#7c3aed}
+.err{color:#b91c1c;font-size:.85rem;margin-top:.3rem;display:none}
+.note{font-size:.8rem;color:#666;margin-top:.5rem}
+</style>
+</head>
+<body>
+<h1>UPI QR Code Generator</h1>
+<p class="sub">Generate a scannable UPI payment QR instantly — works offline after load, no signup, nothing sent to any server.</p>
+<label>UPI ID (e.g. name@okhdfc)</label>
+<input id="upi" placeholder="yourname@okaxis" autocomplete="off">
+<label>Payee name</label>
+<input id="name" placeholder="Your Business Name" autocomplete="off">
+<label>Amount (₹, optional)</label>
+<input id="amt" type="number" min="0" step="0.01" placeholder="Leave blank for payer to enter">
+<div class="err" id="err"></div>
+<button id="gen" onclick="gen()">Generate QR</button>
+<div id="qrbox"><img id="qr" alt="UPI payment QR"><br><a class="dl" id="dl" download="upi-qr.png">Download QR (PNG)</a></div>
+<p class="note">QR is generated locally in your browser. UPI data stays on your device. This tool only creates payment QR codes — it never initiates payments.</p>
+<footer>
+<p>For more useful tools like this, visit our website.</p>
+<p><strong>KarobarSaathi</strong> — <a href="https://karobarsaathi.co.in">karobarsaathi.co.in</a></p>
+</footer>
+<script>
+function gen(){
+  const upi=document.getElementById('upi').value.trim();
+  const name=document.getElementById('name').value.trim();
+  const amt=document.getElementById('amt').value;
+  const err=document.getElementById('err');
+  if(!/^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(upi)){err.textContent='Enter a valid UPI ID like name@okhdfc';err.style.display='block';return}
+  if(amt && (isNaN(parseFloat(amt))||parseFloat(amt)<0)){err.textContent='Enter a valid amount or leave blank';err.style.display='block';return}
+  err.style.display='none';
+  const p=new URLSearchParams({pa:upi,pn:name||'Payment',cu:'INR',tn:name||'Payment'});
+  if(amt)p.set('am',amt);
+  const url='upi://pay?'+p.toString();
+  QRCode.toDataURL(url,{width:320,margin:1},(e,d)=>{
+    if(e){err.textContent='QR generation failed — check your connection';err.style.display='block';return}
+    document.getElementById('qr').src=d;
+    document.getElementById('dl').href=d;
+    document.getElementById('qrbox').style.display='block';
+  });
+}
+document.getElementById('gen').disabled=!window.QRCode;
+if(!window.QRCode)document.getElementById('err').textContent='QR library failed to load — check internet connection';
+</script>
+</body>
+</html>
