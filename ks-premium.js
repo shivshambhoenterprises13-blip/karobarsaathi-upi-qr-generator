@@ -45,7 +45,7 @@
       .then(function (j) {
         var active = !!(j && j.active);
         try {
-          localStorage.setItem(okKey(tool), JSON.stringify({ active: active, until: Date.now() + (active ? 86400000 : 300000) }));
+          localStorage.setItem(okKey(tool), JSON.stringify({ active: active, until: active ? Date.now() + 300000 : Date.now() + 300000 }));if(!active){try{localStorage.removeItem(licKey(tool))}catch(e){}}
         } catch (e) {}
         if (cb) cb(active ? 'premium' : 'free');
       })
@@ -155,7 +155,7 @@
                 email: email
               }).then(function (v) {
                 if (v && v.success) {
-                  if (v.license) { setLicense(tool, v.license); try { localStorage.setItem(okKey(tool), JSON.stringify({ active: true, until: Date.now() + 86400000 })); } catch (e) {} m.style.display = 'none'; if (opts.onUnlocked) opts.onUnlocked(); else location.reload(); } else { buyBtn.disabled = false; buyBtn.textContent = 'Buy Premium'; var e2 = m.querySelector('#ks-pm-err'); e2.style.color='#059669'; e2.textContent='Payment verified! Your license key is on its way to your email — use Recover purchase if it does not arrive.'; e2.style.display='block'; }
+                  if (v.license) { setLicense(tool, v.license); try { localStorage.setItem(okKey(tool), JSON.stringify({ active: true, until: Date.now() + 300000 })); } catch (e) {} m.style.display = 'none'; if (opts.onUnlocked) opts.onUnlocked(); else location.reload(); } else { buyBtn.disabled = false; buyBtn.textContent = 'Buy Premium'; var e2 = m.querySelector('#ks-pm-err'); e2.style.color='#059669'; e2.textContent='Payment verified! Your license key is on its way to your email — use Recover purchase if it does not arrive.'; e2.style.display='block'; }
                   try { localStorage.setItem(okKey(tool), JSON.stringify({ active: true, until: Date.now() + 86400000 })); } catch (e) {}
                                   } else {
                   buyBtn.disabled = false;
@@ -210,7 +210,7 @@
         st.textContent = 'Premium active ✓';
         st.style.color = '#059669';
         act.innerHTML = '<button id="ks-deactivate" style="padding:.5rem .9rem;border:1px solid #ccc;background:#fff;border-radius:8px;cursor:pointer;font-size:.85rem">Deactivate on this device</button>';
-        act.querySelector('#ks-deactivate').onclick = function () { clearLicense(tool); render('free'); if (opts.onChange) opts.onChange('free'); };
+        setupRevalidate(tool,render);act.querySelector('#ks-deactivate').onclick = function () { clearLicense(tool); render('free'); if (opts.onChange) opts.onChange('free'); };
       } else if (state === 'checking') {
         st.textContent = 'Checking license…';
         act.innerHTML = '';
@@ -232,6 +232,24 @@
       .then(function (r) { return r.json(); })
       .then(function (j) { if (cb) cb(j); })
       .catch(function () { if (cb) cb({ ok: false }); });
+  }
+
+  var _revTimers={};
+  function setupRevalidate(tool,render){
+    if(_revTimers[tool])return;
+    _revTimers[tool]=true;
+    function revalidate(){
+      var key=getLicense(tool); if(!key)return;
+      fetch(API+'/api/tools/license?product='+encodeURIComponent(PRODUCTS[tool].product)+'&key='+encodeURIComponent(key))
+        .then(function(r){return r.json()})
+        .then(function(j){
+          var active=!!(j&&j.active);
+          try{localStorage.setItem(okKey(tool),JSON.stringify({active:active,until:Date.now()+300000}))}catch(e){}
+          if(!active){clearLicense(tool);render('free')}
+        }).catch(function(){});
+    }
+    window.addEventListener('focus',revalidate);
+    setInterval(revalidate,300000); // every 5 min while tab open
   }
 
   window.KSPremium = {
