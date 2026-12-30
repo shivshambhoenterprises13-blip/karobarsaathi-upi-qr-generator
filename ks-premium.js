@@ -96,15 +96,17 @@
       '<input id="ks-pm-email" type="email" placeholder="you@example.com" style="width:100%;padding:.6rem;border:1px solid #ccc;border-radius:8px;margin-top:.3rem;box-sizing:border-box">' +
       '<div id="ks-pm-err" style="color:#b91c1c;font-size:.85rem;margin-top:.4rem;display:none"></div>' +
       '<button id="ks-pm-buy" style="width:100%;margin-top:1rem;padding:.8rem;background:#7c3aed;color:#fff;border:0;border-radius:8px;font-weight:700;cursor:pointer">Buy Premium</button>' +
-      '<button id="ks-pm-close" style="width:100%;margin-top:.5rem;padding:.6rem;background:#f1f5f9;border:0;border-radius:8px;cursor:pointer">Maybe later</button>' +
+      '<a id="ks-pm-recover" href="#" style="display:block;text-align:center;margin-top:.6rem;font-size:.8rem;color:#7c3aed">Recover a previous purchase</a>'+'<button id="ks-pm-close" style="width:100%;margin-top:.5rem;padding:.6rem;background:#f1f5f9;border:0;border-radius:8px;cursor:pointer">Maybe later</button>' +
       '</div>';
     document.body.appendChild(modal);
-    modal.querySelector('#ks-pm-close').onclick = function () { modal.style.display = 'none'; };
+    modal.querySelector('#ks-pm-recover').onclick=function(e){e.preventDefault();var em=modal.querySelector('#ks-pm-email').value.trim();if(!em){modal.querySelector('#ks-pm-err').textContent='Enter your purchase email above first';modal.querySelector('#ks-pm-err').style.display='block';return}recover(currentTool,function(j){var er=modal.querySelector('#ks-pm-err');if(j&&j.ok){er.style.color='#059669';er.textContent=j.message||'If a purchase exists, a new key is on its way.';er.style.display='block'}else{er.textContent='Recovery failed — try again later';er.style.display='block'}})};modal.querySelector('#ks-pm-close').onclick = function () { modal.style.display = 'none'; };
     modal.addEventListener('click', function (e) { if (e.target === modal) modal.style.display = 'none'; });
     return modal;
   }
 
+  var currentTool=null;
   function showUpgrade(tool, opts) {
+    currentTool=tool;
     opts = opts || {};
     var p = PRODUCTS[tool];
     if (!p) return;
@@ -153,12 +155,9 @@
                 email: email
               }).then(function (v) {
                 if (v && v.success) {
-                  setLicense(tool, resp.razorpay_payment_id);
+                  if (v.license) { setLicense(tool, v.license); try { localStorage.setItem(okKey(tool), JSON.stringify({ active: true, until: Date.now() + 86400000 })); } catch (e) {} m.style.display = 'none'; if (opts.onUnlocked) opts.onUnlocked(); else location.reload(); } else { buyBtn.disabled = false; buyBtn.textContent = 'Buy Premium'; var e2 = m.querySelector('#ks-pm-err'); e2.style.color='#059669'; e2.textContent='Payment verified! Your license key is on its way to your email — use Recover purchase if it does not arrive.'; e2.style.display='block'; }
                   try { localStorage.setItem(okKey(tool), JSON.stringify({ active: true, until: Date.now() + 86400000 })); } catch (e) {}
-                  m.style.display = 'none';
-                  if (opts.onUnlocked) opts.onUnlocked();
-                  else location.reload();
-                } else {
+                                  } else {
                   buyBtn.disabled = false;
                   buyBtn.textContent = 'Buy Premium';
                   var e = m.querySelector('#ks-pm-err');
@@ -227,7 +226,16 @@
     el.querySelector('#ks-prem-state');
   }
 
+  function recover(tool, email, cb) {
+    var p = PRODUCTS[tool]; if (!p) return;
+    fetch(API + '/api/tools/license/recover', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ product: p.product, email: email }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (cb) cb(j); })
+      .catch(function () { if (cb) cb({ ok: false }); });
+  }
+
   window.KSPremium = {
+    recover: recover,
     PRODUCTS: PRODUCTS,
     API: API,
     status: status,
